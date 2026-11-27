@@ -1,72 +1,157 @@
+
 <template>
-  <!-- Full-screen background wrapper -->
   <div class="login-container">
-    <!-- Centered login form card -->
     <div class="edit-form">
       <h4>Login</h4>
+
       <form @submit.prevent="login">
+
         <div>
-          <label for="studentId">Student ID: </label>
-          <input type="text" id="studentId" v-model="studentLoginRequest.studentId"/>
+          <label for="userId">User ID:</label>
+          <input
+            type="text"
+            id="userId"
+            v-model="studentLoginRequest.userId"
+          />
         </div>
+
         <div>
-          <label for="password">Password: </label>
-          <input type="password" id="password" v-model="studentLoginRequest.password"/>
-        </div>        
-        <!-- Button group to place buttons side-by-side -->
+          <label for="password">Password:</label>
+          <input
+            type="password"
+            id="password"
+            v-model="studentLoginRequest.password"
+          />
+        </div>
+
+        <!-- Role Selection -->
+        <div class="role-group">
+          <label>
+            <input
+              type="radio"
+              name="role"
+              value="STUDENT"
+              v-model="studentLoginRequest.role"
+            />
+            Student
+          </label>
+
+          <label>
+            <input
+              type="radio"
+              name="role"
+              value="FACULTY"
+              v-model="studentLoginRequest.role"
+            />
+            Faculty
+          </label>
+        </div>
+
         <div class="button-group">
           <button type="submit">Login</button>
-          <!-- Changed type to "button" to prevent form auto-submission -->
-          <button type="button" @click="openCreateModal" class="create-btn">Create</button>
+
+          <button
+            v-if="studentLoginRequest.role === 'STUDENT'"
+            type="button"
+            @click="openCreateModal"
+            class="create-btn"
+          >
+            Create
+          </button>
         </div>
-      </form> 
-      <p v-if="message" style="color: red;">{{ message }}</p>
+
+      </form>
+
+      <p v-if="message" style="color: red;">
+        {{ message }}
+      </p>
     </div>
-    <!-- NEW: Create Student Info Modal Pop-up -->
+
+    <!-- Student Registration Modal -->
     <div v-if="showModal" class="modal-overlay">
       <div class="modal-card">
+
         <h4>Create Student Account</h4>
+
         <form @submit.prevent="submitRegistration">
+
           <div>
-            <label for="newStudentId">Student ID: </label>
-            <input type="text" id="newStudentId" v-model="newStudent.studentId" required />
+            <label for="newStudentId">Student ID:</label>
+            <input
+              type="text"
+              id="newStudentId"
+              v-model="newStudent.studentId"
+              required
+            />
           </div>
+
           <div>
-            <label for="newPassword">Password: </label>
-            <input type="password" id="newPassword" v-model="newStudent.password" required />
+            <label for="newPassword">Password:</label>
+            <input
+              type="password"
+              id="newPassword"
+              v-model="newStudent.password"
+              required
+            />
           </div>
+
           <div>
-            <label for="studentName">Full Name: </label>
-            <input type="text" id="studentName" v-model="newStudent.name" required />
+            <label for="studentName">Full Name:</label>
+            <input
+              type="text"
+              id="studentName"
+              v-model="newStudent.name"
+              required
+            />
           </div>
+
           <div>
-            <label for="studentEmail">Email: </label>
-            <input type="email" id="studentEmail" v-model="newStudent.email" required />
+            <label for="studentEmail">Email:</label>
+            <input
+              type="email"
+              id="studentEmail"
+              v-model="newStudent.email"
+              required
+            />
           </div>
-          <!-- Modal Action Buttons -->
+
           <div class="button-group">
-            <button type="submit" class="submit-btn">Submit</button>
-            <button type="button" @click="closeCreateModal" class="cancel-btn">Cancel</button>
+            <button type="submit" class="submit-btn">
+              Submit
+            </button>
+
+            <button
+              type="button"
+              @click="closeCreateModal"
+              class="cancel-btn"
+            >
+              Cancel
+            </button>
           </div>
+
         </form>
       </div>
     </div>
   </div>
 </template>
+
 <script>
 import LoginService from "../services/LoginService";
+
 export default {
   name: "studentLogin",
+
   data() {
     return {
       studentLoginRequest: {
-        studentId: "",
-        password: ""
+        userId: "",
+        password: "",
+        role: "STUDENT"
       },
+
       message: "",
-            // NEW: State for controlling the modal visibility
       showModal: false,
-            // NEW: Data object object to store registration details
+
       newStudent: {
         studentId: "",
         password: "",
@@ -75,71 +160,99 @@ export default {
       }
     };
   },
+
   methods: {
+
     login() {
       LoginService.login(this.studentLoginRequest)
         .then(response => {
-          var student = response.data;
-          console.log(student);
-          localStorage.setItem("sid", student.id);
-          this.message="";
-          alert("success!");
-          // Redirect to the HelloWorld landing page
-          this.$router.push('/helloworld');
+
+          const resData = response.data || {};
+
+          if (resData.status !== "success" || !resData.role) {
+            this.message = "Invalid login response.";
+            return;
+          }
+
+          const currentRole = resData.role;
+          const currentUserId = resData.userId;
+
+          localStorage.setItem("userId", currentUserId);
+          localStorage.setItem("userRole", currentRole);
+          localStorage.setItem("sid", currentUserId);
+
+          this.message = "";
+
+          alert("Login success! Role: " + currentRole);
+
+          if (currentRole === "FACULTY") {
+            this.$router.push("/faculty");
+          } else {
+            this.$router.push("/HelloWorldNew");
+          }
 
         })
         .catch(e => {
-          this.studentLoginRequest.studentId = "";
+
+          this.studentLoginRequest.userId = "";
           this.studentLoginRequest.password = "";
-          this.message = e.response?.data?.message || "Login failed, check internet or credential";
+
+          this.message =
+            e.response?.data?.message ||
+            "Login failed, check internet or credential";
+
           console.error(e);
         });
     },
 
-
-        // NEW: Open the registration form modal
     openCreateModal() {
       this.showModal = true;
-    },    
-    // NEW: Close the registration form modal and clear inputs
+    },
+
     closeCreateModal() {
       this.showModal = false;
-      this.newStudent = { studentId: "", password: "", name: "", email: "" };
-    },    
-    // NEW: Handle the registration logic
+
+      this.newStudent = {
+        studentId: "",
+        password: "",
+        name: "",
+        email: ""
+      };
+    },
+
     submitRegistration() {
-      // Print the collected student info in console for testing
-      console.log("Submitting new student data:", this.newStudent); 
       LoginService.register(this.newStudent)
-        .then(response => {
-          var student = response.data;
-          console.log(student);
-          //localStorage.setItem("sid", student.id);
-          this.closeCreateModal();    
+        .then(() => {
+
+          this.closeCreateModal();
+
           alert("Registration submitted successfully!");
+
         })
-        .catch(e => {        
-          alert(e.response?.data?.message || "Register error, check internet or credential");
+        .catch(e => {
+
+          alert(
+            e.response?.data?.message ||
+            "Registration failed."
+          );
+
           console.error(e);
-        });     
-      // TODO: Connect to your registration api service here, e.g.:
-      // LoginService.register(this.newStudent).then(...).catch(...)
-            
-       // Close modal after successful submission
+        });
     }
   },
+
   mounted() {
     this.message = "";
   }
 };
 </script>
+
 <style scoped>
-/* Main wrapper setting the full-screen view and background picture */
+
 .login-container {
   width: 100vw;
   height: 100vh;
-background-image: url('../assets/Koala.jpg'); 
-/*background-image: url('file:///C:/Users/yangz11/Pictures/Sample Pictures/ Koala.jpg');*/
+  background-image: url('../assets/Koala.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -148,7 +261,7 @@ background-image: url('../assets/Koala.jpg');
   align-items: center;
   position: relative;
 }
-/* Form card layout */
+
 .edit-form {
   max-width: 320px;
   width: 100%;
@@ -157,51 +270,68 @@ background-image: url('../assets/Koala.jpg');
   border-radius: 8px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
 }
-.edit-form div, .modal-card div {
+
+.edit-form div,
+.modal-card div {
   margin-bottom: 12px;
   display: flex;
-  flex-direction: column; /* Stacks labels above input fields for cleaner look */
+  flex-direction: column;
 }
-.edit-form label, .modal-card label {
+
+.edit-form label,
+.modal-card label {
   font-size: 0.9rem;
   margin-bottom: 4px;
   font-weight: bold;
 }
-.edit-form input, .modal-card input {
+
+.edit-form input,
+.modal-card input {
   padding: 6px;
   border: 1px solid #ccc;
   border-radius: 4px;
 }
-/* Aligns buttons inline with equal distribution spacing */
-.button-group {
+
+.edit-form .role-group {
   display: flex;
+  flex-direction: row;
+  gap: 20px;
+  margin: 10px 0;
+}
+
+.edit-form .button-group,
+.modal-card .button-group {
+  display: flex;
+  flex-direction: row;
   gap: 10px;
   margin-top: 15px;
 }
+
 .button-group button {
   flex: 1;
   padding: 8px;
   cursor: pointer;
   border-radius: 4px;
 }
+
 .create-btn {
   background-color: #e0e0e0;
   border: 1px solid #ccc;
 }
-/* NEW: Full-screen semi-transparent overlay for the modal pop-up */
+
 .modal-overlay {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.5); /* Dims the background image */
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 100; /* Keeps the modal on top of everything else */
+  z-index: 100;
 }
-/* NEW: Centered Pop-up Form Card */
+
 .modal-card {
   max-width: 360px;
   width: 100%;
@@ -210,14 +340,17 @@ background-image: url('../assets/Koala.jpg');
   border-radius: 8px;
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
 }
+
 .submit-btn {
   background-color: #4CAF50;
   color: white;
   border: none;
 }
+
 .cancel-btn {
   background-color: #f44336;
   color: white;
   border: none;
 }
+
 </style>
